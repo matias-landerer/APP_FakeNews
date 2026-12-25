@@ -9,6 +9,28 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
+const Color _colorFalso = Color(0xFFFF0000); // 0%
+const Color _colorDudoso = Color(0xFFFFD400); // 50%
+const Color _colorReal = Color(0xFF3FFF00); // 100%
+
+/// Extrae el porcentaje de un score como "90%", "87,5 %" o "90".
+/// Retorna null si el texto no contiene un porcentaje reconocible.
+double? _parsePorcentaje(String score) {
+  final match = RegExp(r'(\d+(?:[.,]\d+)?)\s*%').firstMatch(score);
+  final numero = (match?.group(1) ?? score.trim()).replaceAll(',', '.');
+  final valor = double.tryParse(numero);
+  if (valor == null || !valor.isFinite) return null;
+  return valor.clamp(0.0, 100.0).toDouble();
+}
+
+/// Interpola linealmente rojo (0%) -> amarillo (50%) -> verde (100%).
+Color _colorPorPorcentaje(double porcentaje) {
+  if (porcentaje <= 50) {
+    return Color.lerp(_colorFalso, _colorDudoso, porcentaje / 50)!;
+  }
+  return Color.lerp(_colorDudoso, _colorReal, (porcentaje - 50) / 50)!;
+}
+
 class HomePage extends StatefulWidget {
   final String? initialUserId;
   const HomePage({super.key, this.initialUserId});
@@ -37,7 +59,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _verifyPendingPayments().then((_) => _fetchUserInfo());
     }
   }
-  
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -55,7 +77,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       final response = await http
           .get(Uri.parse("$API_BASE_URL/user/me"),
           headers: {"Authorization": "Bearer $userId"},
-          ).timeout(const Duration(seconds: 10));
+          ).timeout(const Duration(seconds: 60));
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (mounted) {
@@ -76,7 +98,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             Uri.parse("$API_BASE_URL/verify-pending-payments"),
             headers: {"Authorization": "Bearer $userId"},
           )
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 60));
     } catch (_) {}
   }
 
@@ -188,6 +210,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     const secondary = Color(0xFFEF342A);
+    final porcentaje = _parsePorcentaje(score);
 
     return Scaffold(
       appBar: AppBar(
@@ -273,10 +296,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        if (loading)
+                        if (loading) ...[
                           const Center(
                             child: CircularProgressIndicator(color: secondary),
                           ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            "Esto podría tardar varios segundos",
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
                         if (!loading)
                           ElevatedButton(
                             onPressed: enviarTitular,
@@ -309,12 +338,29 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  "La noticia es $score real",
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        "La noticia es $score real",
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    if (porcentaje != null) ...[
+                                      const SizedBox(width: 24),
+                                      Container(
+                                        width: 24,
+                                        height: 24,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: _colorPorPorcentaje(porcentaje),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                                 const SizedBox(height: 8),
                                 Text(label),
@@ -384,6 +430,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                       ),
                                     ),
                                   ),
+                                ),
+                                const SizedBox(height: 10),
+                                const Text(
+                                  "El análisis fue realizado por una IA, revisar las fuentes",
+                                  style: TextStyle(fontWeight: FontWeight.w700),
                                 ),
                               ],
                             ),
