@@ -63,7 +63,10 @@ class _BuyCreditsPageState extends State<BuyCreditsPage> {
           "Authorization": "Bearer $userId",
         },
         body: jsonEncode({"package": packageId}),
-      ).timeout(const Duration(seconds: 10));
+      ).timeout(const Duration(seconds: 60));
+
+      // El usuario pudo salir de la pantalla durante la espera.
+      if (!mounted) return;
 
       final data = jsonDecode(response.body);
 
@@ -80,9 +83,11 @@ class _BuyCreditsPageState extends State<BuyCreditsPage> {
         await launchUrl(url, mode: LaunchMode.externalApplication);
         if (mounted) _showPaymentInstructions();
       } else {
+        if (!mounted) return;
         setState(() => error = "No se pudo abrir la página de pago.");
       }
     } catch (_) {
+      if (!mounted) return;
       setState(() {
         error = "No se pudo conectar al servidor.";
       });

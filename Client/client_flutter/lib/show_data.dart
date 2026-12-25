@@ -27,7 +27,10 @@ class _ShowDataPageState extends State<ShowDataPage> {
       final response = await http.get(
           Uri.parse("$API_BASE_URL/statistics"),
           headers: {"Authorization": "Bearer $userId"},
-      );
+      ).timeout(const Duration(seconds: 60));
+
+      // El usuario pudo salir de la pantalla durante la espera.
+      if (!mounted) return;
 
       if (response.statusCode >= 400) {
         setState(() {
@@ -46,6 +49,7 @@ class _ShowDataPageState extends State<ShowDataPage> {
         loading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         loading = false;
         error = "No se pudo conectar al servidor.";

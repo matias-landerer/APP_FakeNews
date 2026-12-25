@@ -133,13 +133,16 @@ class _LoginPageState extends State<LoginPage> {
                                   headers: {'Content-Type': 'application/json'},
                                   body: jsonEncode({'email': emailCtrl.text.trim()}),
                                 )
-                                .timeout(const Duration(seconds: 10));
+                                .timeout(const Duration(seconds: 60));
                             final data = jsonDecode(response.body);
+                            // El usuario pudo cerrar el diálogo durante la espera.
+                            if (!ctx.mounted) return;
                             setDialogState(() {
                               dialogLoading = false;
                               dialogSuccess = data['status'];
                             });
                           } catch (_) {
+                            if (!ctx.mounted) return;
                             setDialogState(() {
                               dialogLoading = false;
                               dialogError = 'No se pudo conectar al servidor.';
@@ -179,9 +182,12 @@ class _LoginPageState extends State<LoginPage> {
               "password": passController.text,
             }),
           )
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 60));
 
       final data = jsonDecode(response.body);
+
+      // El usuario pudo salir de la pantalla durante la espera.
+      if (!mounted) return;
 
       setState(() {
         loading = false;
@@ -190,6 +196,7 @@ class _LoginPageState extends State<LoginPage> {
       if (data["status"] == "InicioExitoso") {
         userid = data["token"].toString();
         await saveSession(userid);
+        if (!mounted) return;
         Navigator.pushReplacementNamed(context, "/home", arguments: userid);
       } else if (data["status"] == "Contraseña incorrecta") {
         _wrongPasswordAttempts++;
@@ -206,22 +213,26 @@ class _LoginPageState extends State<LoginPage> {
         });
       }
     } on TimeoutException catch (_) {
+      if (!mounted) return;
       setState(() {
         loading = false;
         error = "El servidor tardó demasiado en responder. Intenta de nuevo.";
       });
     } on SocketException catch (_) {
+      if (!mounted) return;
       setState(() {
         loading = false;
         error =
             "No se pudo conectar al servidor. Verifica tu conexión a internet.";
       });
     } on FormatException catch (_) {
+      if (!mounted) return;
       setState(() {
         loading = false;
         error = "Error en la respuesta del servidor.";
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         loading = false;
         error = "Error inesperado: ${e.toString()}";

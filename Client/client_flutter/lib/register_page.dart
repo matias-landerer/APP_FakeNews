@@ -57,7 +57,7 @@ class _RegisterPageState extends State<RegisterPage> {
       });
       return;
     }
-    
+
     if (!isValidEmail(emailController.text)) {
       setState(() {
         loading = false;
@@ -73,7 +73,7 @@ class _RegisterPageState extends State<RegisterPage> {
       });
       return;
     }
-    
+
     if (passController.text != pass2Controller.text){
       setState(() {
         loading = false;
@@ -83,18 +83,23 @@ class _RegisterPageState extends State<RegisterPage> {
     }
 
     try {
-      final response = await http.post(
-        Uri.parse("$API_BASE_URL/register"),
-        headers: {"Content-Type": "application/json"},
-        body: jsonEncode({
-          "username": userController.text,
-          "email": emailController.text,
-          "password": passController.text,
-          "pass2": pass2Controller.text,
-        }),
-      );
+      final response = await http
+          .post(
+            Uri.parse("$API_BASE_URL/register"),
+            headers: {"Content-Type": "application/json"},
+            body: jsonEncode({
+              "username": userController.text,
+              "email": emailController.text,
+              "password": passController.text,
+              "pass2": pass2Controller.text,
+            }),
+          )
+          .timeout(const Duration(seconds: 60));
 
       final data = jsonDecode(response.body);
+
+      // El usuario pudo salir de la pantalla durante la espera.
+      if (!mounted) return;
 
       setState(() {
         loading = false;
@@ -130,22 +135,26 @@ class _RegisterPageState extends State<RegisterPage> {
         });
       }
     } on TimeoutException catch (_) {
+      if (!mounted) return;
       setState(() {
         loading = false;
         error = "El servidor tardó demasiado en responder. Intenta de nuevo.";
       });
     } on SocketException catch (_) {
+      if (!mounted) return;
       setState(() {
         loading = false;
         error =
             "No se pudo conectar al servidor. Verifica tu conexión a internet.";
       });
     } on FormatException catch (_) {
+      if (!mounted) return;
       setState(() {
         loading = false;
         error = "Error en la respuesta del servidor.";
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         loading = false;
         error = "Error inesperado: ${e.toString()}";
