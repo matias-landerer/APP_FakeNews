@@ -121,10 +121,8 @@ class MyApp extends StatelessWidget {
               ),
       },
       onUnknownRoute: (settings) => MaterialPageRoute(
-        builder: (_) => AuthGuard(
-          builder: (userId) => HomePage(initialUserId: userId),
-        ),
-        settings: const RouteSettings(name: "/home"),
+        builder: (_) => const GuestGuard(child: WelcomePage()),
+        settings: const RouteSettings(name: "/welcome"),
       ),
     );
   }
