@@ -197,7 +197,12 @@ class _LoginPageState extends State<LoginPage> {
         userid = data["token"].toString();
         await saveSession(userid);
         if (!mounted) return;
-        Navigator.pushReplacementNamed(context, "/home", arguments: userid);
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          "/home",
+          (route) => false,
+          arguments: userid,
+        );
       } else if (data["status"] == "Contraseña incorrecta") {
         _wrongPasswordAttempts++;
         if (_wrongPasswordAttempts >= _maxAttempts) {
