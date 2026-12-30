@@ -9,6 +9,7 @@ import 'show_data.dart';
 import 'info.dart';
 import 'session.dart';
 import 'buy_credits_page.dart';
+import 'welcome_page.dart';
 import 'parametros.dart';
 
 void main() async {
@@ -91,7 +92,7 @@ class MyApp extends StatelessWidget {
           ),
         ),
       ),
-      initialRoute: initialUserId != null ? "/home" : "/login",
+      initialRoute: initialUserId != null ? "/home" : "/welcome",
       onGenerateInitialRoutes: initialUserId != null
           ? (route) => [
                 MaterialPageRoute(
@@ -104,6 +105,7 @@ class MyApp extends StatelessWidget {
               ]
           : null,
       routes: {
+        "/welcome": (context) => const GuestGuard(child: WelcomePage()),
         "/login": (context) => const GuestGuard(child: LoginPage()),
         "/register": (context) => const GuestGuard(child: RegisterPage()),
         "/home": (context) => AuthGuard(
