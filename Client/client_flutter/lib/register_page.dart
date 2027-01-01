@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'app_widgets.dart';
 import 'parametros.dart';
 import 'session.dart';
 import 'package:flutter/material.dart';
@@ -164,104 +165,74 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    const secondary = Color(0xFFEF342A);
-
     return Scaffold(
-      appBar: AppBar(),
+      appBar: appBackBar(context),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.86),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.white),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Icon(
-                      Icons.person_add_alt_1_rounded,
-                      size: 34,
-                      color: secondary,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      "Crear cuenta",
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const AppHeader(
+                    icon: Icons.person_add_alt_1_rounded,
+                    title: "Crear cuenta",
+                  ),
+                  const SizedBox(height: 32),
+                  AppFormField(
+                    controller: userController,
+                    label: "Usuario",
+                    icon: Icons.person_outline_rounded,
+                  ),
+                  const SizedBox(height: 12),
+                  AppFormField(
+                    controller: emailController,
+                    label: "Email",
+                    icon: Icons.mail_outline_rounded,
+                    keyboardType: TextInputType.emailAddress,
+                  ),
+                  const SizedBox(height: 12),
+                  AppFormField(
+                    controller: passController,
+                    label: "Contraseña",
+                    icon: Icons.lock_outline_rounded,
+                    obscureText: true,
+                  ),
+                  const SizedBox(height: 12),
+                  AppFormField(
+                    controller: pass2Controller,
+                    label: "Confirme Contraseña",
+                    icon: Icons.lock_outline_rounded,
+                    obscureText: true,
+                  ),
+                  const SizedBox(height: 24),
+                  if (loading)
+                    const Center(
+                      child: CircularProgressIndicator(color: kAppRed),
+                    )
+                  else
+                    AppPillButton(label: "Registrarse", onPressed: register),
+                  if (error.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      error,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF1D1D1B),
+                      style: const TextStyle(
+                        color: kAppRed,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    TextField(
-                      controller: userController,
-                      decoration: const InputDecoration(labelText: "Usuario"),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: emailController,
-                      decoration: const InputDecoration(labelText: "Email"),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: passController,
-                      decoration: const InputDecoration(
-                        labelText: "Contraseña",
-                      ),
-                      obscureText: true,
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: pass2Controller,
-                      decoration: const InputDecoration(
-                        labelText: "Confirme Contraseña",
-                      ),
-                      obscureText: true,
-                    ),
-                    const SizedBox(height: 20),
-                    if (loading)
-                      const Center(
-                        child: CircularProgressIndicator(color: secondary),
-                      ),
-                    if (!loading)
-                      ElevatedButton(
-                        onPressed: register,
-                        child: const Text("Registrarse"),
-                      ),
-                      const SizedBox(height: 8),
-                      TextButton(
-                        onPressed: () {
-                          Navigator.pushReplacementNamed(context, "/login");
-                        },
-                        child: const Text("Ya tengo una cuenta"),
-                      ),
-                    if (error.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        error,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: secondary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
                   ],
-                ),
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pushReplacementNamed(context, "/login");
+                    },
+                    child: const Text("Ya tengo una cuenta"),
+                  ),
+                ],
               ),
             ),
           ),
