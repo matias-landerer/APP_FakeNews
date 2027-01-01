@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'app_widgets.dart';
 import 'parametros.dart';
 import 'session.dart';
 import 'package:flutter/material.dart';
@@ -247,110 +248,79 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    const secondary = Color(0xFFEF342A);
-
     return Scaffold(
-      appBar: AppBar(),
+      appBar: appBackBar(context),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.86),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.white),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Icon(
-                      Icons.shield_rounded,
-                      size: 34,
-                      color: secondary,
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const AppHeader(
+                    icon: Icons.shield_rounded,
+                    title: "Iniciar sesión",
+                  ),
+                  const SizedBox(height: 32),
+                  AppFormField(
+                    controller: userController,
+                    label: "Usuario o Email",
+                    icon: Icons.person_outline_rounded,
+                  ),
+                  const SizedBox(height: 12),
+                  AppFormField(
+                    controller: passController,
+                    label: "Contraseña",
+                    icon: Icons.lock_outline_rounded,
+                    obscureText: true,
+                  ),
+                  const SizedBox(height: 24),
+                  if (loading)
+                    const Center(
+                      child: CircularProgressIndicator(color: kAppRed),
+                    )
+                  else if (_isLockedOut) ...[
+                    AppPillButton(
+                      label: "Espera $_lockoutSecondsLeft s",
+                      onPressed: null,
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      "Iniciar sesión",
+                      "Demasiados intentos fallidos.\nIntenta de nuevo en unos segundos.",
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF1D1D1B),
+                        color: kAppRed,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    TextField(
-                      controller: userController,
-                      decoration: const InputDecoration(labelText: "Usuario o Email"),
-                    ),
+                  ] else
+                    AppPillButton(label: "Entrar", onPressed: login),
+                  if (error.isNotEmpty && !_isLockedOut) ...[
                     const SizedBox(height: 12),
-                    TextField(
-                      controller: passController,
-                      decoration: const InputDecoration(
-                        labelText: "Contraseña",
+                    Text(
+                      error,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: kAppRed,
+                        fontWeight: FontWeight.w600,
                       ),
-                      obscureText: true,
                     ),
-                    const SizedBox(height: 20),
-                    if (loading)
-                      const Center(
-                        child: CircularProgressIndicator(color: secondary),
-                      )
-                    else if (_isLockedOut)
-                      Column(
-                        children: [
-                          ElevatedButton(
-                            onPressed: null,
-                            child: Text("Espera $_lockoutSecondsLeft s"),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            "Demasiados intentos fallidos.\nIntenta de nuevo en unos segundos.",
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: secondary, fontWeight: FontWeight.w600, fontSize: 13),
-                          ),
-                        ],
-                      )
-                    else
-                      ElevatedButton(
-                        onPressed: login,
-                        child: const Text("Entrar"),
-                      ),
-                    const SizedBox(height: 8),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pushReplacementNamed(context, "/register");
-                      },
-                      child: const Text("Crear cuenta"),
-                    ),
-                    TextButton(
-                      onPressed: _showForgotPasswordDialog,
-                      child: const Text("¿Olvidaste tu contraseña?"),
-                    ),
-                    if (error.isNotEmpty && !_isLockedOut) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        error,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: secondary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
                   ],
-                ),
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pushReplacementNamed(context, "/register");
+                    },
+                    child: const Text("Crear cuenta"),
+                  ),
+                  TextButton(
+                    onPressed: _showForgotPasswordDialog,
+                    child: const Text("¿Olvidaste tu contraseña?"),
+                  ),
+                ],
               ),
             ),
           ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'app_widgets.dart';
 import 'parametros.dart';
 import 'session.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -50,6 +51,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    controller.dispose();
     super.dispose();
   }
 
@@ -103,6 +105,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   final controller = TextEditingController();
+  String titularEnviado = ""; // El que se está analizando.
+  String titularAnalizado = ""; // El del resultado en pantalla.
   String score = "";
   String label = "";
   List<Map<String, String>> fuentes = [];
@@ -112,19 +116,35 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   String username = "";
   int creditos = 0;
 
-  Future<void> enviarTitular() async {
+  /// Muestra el error y devuelve el titular al campo para poder reintentar.
+  void _mostrarError(String mensaje) {
+    if (!mounted) return;
     setState(() {
-      loading = true;
-      error = "";
+      error = mensaje;
+      if (controller.text.isEmpty) {
+        controller.value = TextEditingValue(
+          text: titularEnviado,
+          selection: TextSelection.collapsed(offset: titularEnviado.length),
+        );
+      }
     });
+  }
 
-    if (controller.text == '') {
+  Future<void> enviarTitular() async {
+    final titular = controller.text.trim();
+    if (titular.isEmpty) {
       setState(() {
-        loading = false;
         error = "Debe ingresar algún titular.";
       });
       return;
     }
+
+    setState(() {
+      loading = true;
+      error = "";
+      titularEnviado = titular;
+      controller.clear();
+    });
 
     try {
       final response = await http
@@ -134,7 +154,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               "Content-Type": "application/json",
               "Authorization": "Bearer $userId",
               },
-            body: jsonEncode({"titular": controller.text}),
+            body: jsonEncode({"titular": titular}),
           )
           .timeout(const Duration(seconds: 60));
 
@@ -150,17 +170,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       }
 
       if (response.statusCode != 200) {
-        setState(() {
-          error = switch (response.statusCode) {
-            402 => "Error: No tiene suficientes créditos.",
-            503 => "Error: Servidor en mantenimiento. Por favor intentar más tarde.",
-            _ => data["status"]?.toString() ?? "Error inesperado.",
-          };
+        _mostrarError(switch (response.statusCode) {
+          402 => "Error: No tiene suficientes créditos.",
+          503 => "Error: Servidor en mantenimiento. Por favor intentar más tarde.",
+          _ => data["status"]?.toString() ?? "Error inesperado.",
         });
         return;
       }
 
+      if (!mounted) return;
       setState(() {
+        titularAnalizado = titular;
         final resultado = data["resultado"] ?? {};
         score = (resultado["score"] ?? "").toString();
         label = (resultado["label"] ?? "").toString();
@@ -182,22 +202,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       });
       _fetchUserInfo();
     } on TimeoutException catch (_) {
-      setState(() {
-        error = "El servidor tardó demasiado en responder. Intenta de nuevo.";
-      });
+      _mostrarError("El servidor tardó demasiado en responder. Intenta de nuevo.");
     } on SocketException catch (_) {
-      setState(() {
-        error =
-            "No se pudo conectar al servidor. Verifica tu conexión a internet.";
-      });
+      _mostrarError("No se pudo conectar al servidor. Verifica tu conexión a internet.");
     } on FormatException catch (_) {
-      setState(() {
-        error = "Error en la respuesta del servidor.";
-      });
+      _mostrarError("Error en la respuesta del servidor.");
     } catch (e) {
-      setState(() {
-        error = "Error inesperado: ${e.toString()}";
-      });
+      _mostrarError("Error inesperado: ${e.toString()}");
     } finally {
       if (mounted) {
         setState(() {
@@ -207,364 +218,556 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
+  bool get _hayResultado =>
+      score.isNotEmpty || label.isNotEmpty || fuentes.isNotEmpty;
+
+  void _cerrarMenu() {
+    setState(() {
+      showOptions = false;
+    });
+  }
+
+  Future<void> _abrirFuente(String uri) async {
+    final url = Uri.parse(uri);
+    if (await canLaunchUrl(url)) {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    const secondary = Color(0xFFEF342A);
-    final porcentaje = _parsePorcentaje(score);
-
     return Scaffold(
-      appBar: AppBar(
-        actions: [
-          IconButton(
-            tooltip: showOptions ? "Ocultar opciones" : "Mostrar opciones",
-            icon: const Icon(Icons.more_vert),
-            iconSize: 38,
-            style: IconButton.styleFrom(
-              backgroundColor: const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.12),
-            ),
-            onPressed: () {
-              setState(() {
-                showOptions = !showOptions;
-              });
-            },
-          ),
-        ],
-      ),
       body: Stack(
         children: [
           SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 720),
-                  child: Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.86),
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: Colors.white),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.08),
-                          blurRadius: 20,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
+            child: Column(
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    child: CircleIconButton(
+                      icon: Icons.more_vert_rounded,
+                      tooltip: "Mostrar opciones",
+                      onPressed: () {
+                        FocusScope.of(context).unfocus();
+                        setState(() {
+                          showOptions = true;
+                        });
+                      },
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Text(
-                          "Fake News Detector",
-                          style: TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF1D1D1B),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          "Ingresa el titular para estimar si es real o falso.",
-                          style: TextStyle(color: Color(0xFF6C6C66)),
-                        ),
-                        const SizedBox(height: 20),
-                        Focus(
-                          onKeyEvent: (node, event) {
-                            if (kIsWeb &&
-                                event is KeyDownEvent &&
-                                event.logicalKey == LogicalKeyboardKey.enter) {
-                              final shiftPressed =
-                                  HardwareKeyboard.instance.isShiftPressed;
-                              if (!shiftPressed) {
-                                if (!loading) enviarTitular();
-                                return KeyEventResult.handled;
-                              }
-                            }
-                            return KeyEventResult.ignored;
-                          },
-                          child: TextField(
-                            controller: controller,
-                            autofocus: kIsWeb,
-                            minLines: 2,
-                            maxLines: 8,
-                            maxLength: 280,
-                            keyboardType: TextInputType.multiline,
-                            decoration: const InputDecoration(
-                              labelText: "Titular de la noticia",
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        if (loading) ...[
-                          const Center(
-                            child: CircularProgressIndicator(color: secondary),
-                          ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            "Esto podría tardar varios segundos",
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                        if (!loading)
-                          ElevatedButton(
-                            onPressed: enviarTitular,
-                            child: const Text("Analizar"),
-                          ),
-                        if (error.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          Text(
-                            error,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: secondary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 20),
-                        if (score.isNotEmpty ||
-                            label.isNotEmpty ||
-                            fuentes.isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE4E4D8),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: secondary.withValues(alpha: 0.35),
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        "La noticia es $score real",
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                    if (porcentaje != null) ...[
-                                      const SizedBox(width: 24),
-                                      Container(
-                                        width: 24,
-                                        height: 24,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: _colorPorPorcentaje(porcentaje),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Text(label),
-                                const SizedBox(height: 10),
-                                const Text(
-                                  "Fuentes:",
-                                  style: TextStyle(fontWeight: FontWeight.w700),
-                                ),
-                                const SizedBox(height: 8),
-                                ...fuentes.map(
-                                  (fuente) => Padding(
-                                    padding: const EdgeInsets.only(bottom: 6),
-                                    child: Material(
-                                      color: Colors.transparent,
-                                      borderRadius: BorderRadius.circular(8),
-                                      child: InkWell(
-                                        borderRadius: BorderRadius.circular(8),
-                                        overlayColor:
-                                            WidgetStateProperty.resolveWith((
-                                              states,
-                                            ) {
-                                              if (states.contains(
-                                                WidgetState.pressed,
-                                              )) {
-                                                return Colors.black.withValues(
-                                                  alpha: 0.10,
-                                                );
-                                              }
-                                              return null;
-                                            }),
-                                        onTap: () async {
-                                          final url = Uri.parse(fuente["uri"]!);
-                                          if (await canLaunchUrl(url)) {
-                                            await launchUrl(
-                                              url,
-                                              mode: LaunchMode
-                                                  .externalApplication,
-                                            );
-                                          }
-                                        },
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 6,
-                                            vertical: 4,
-                                          ),
-                                          child: Row(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              const Text(
-                                                "• ",
-                                                style: TextStyle(fontSize: 16),
-                                              ),
-                                              Expanded(
-                                                child: Text(
-                                                  fuente["title"]!.isNotEmpty ? fuente["title"]! : fuente["uri"]!,
-                                                  style: const TextStyle(
-                                                    color: Color(0xFF2196F3),
-                                                    decoration: TextDecoration
-                                                        .underline,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                const Text(
-                                  "El análisis fue realizado por una IA, revisar las fuentes",
-                                  style: TextStyle(fontWeight: FontWeight.w700),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
+                  ),
+                ),
+                Expanded(child: _buildContenido()),
+                _buildEntrada(),
+              ],
+            ),
+          ),
+          // Fondo oscurecido: al tocarlo se cierra el menú.
+          Positioned.fill(
+            child: IgnorePointer(
+              ignoring: !showOptions,
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 220),
+                opacity: showOptions ? 1 : 0,
+                child: GestureDetector(
+                  onTap: _cerrarMenu,
+                  child: ColoredBox(
+                    color: Colors.black.withValues(alpha: 0.35),
                   ),
                 ),
               ),
             ),
           ),
-          AnimatedPositioned(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOut,
-            top: 0,
-            bottom: 0,
-            right: showOptions ? 0 : -260,
-            width: 260,
-            child: Material(
-              elevation: 10,
-              color: Colors.white,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.only(topLeft: Radius.circular(24)),
+          _buildMenu(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContenido() {
+    if (loading) return _buildCargando();
+    if (_hayResultado) return _buildResultado();
+    return const Center(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20, 0, 20, 40),
+        child: AppHeader(
+          icon: Icons.shield_rounded,
+          title: "Fake News Detector",
+          subtitle: "Ingresa el titular para estimar si es real o falso.",
+        ),
+      ),
+    );
+  }
+
+  /// Titular consultado, separado del resto por una línea.
+  List<Widget> _buildTitular(String titular) {
+    return [
+      Text(
+        titular,
+        style: const TextStyle(
+          fontSize: 18,
+          height: 1.45,
+          fontWeight: FontWeight.w600,
+          color: kAppText,
+        ),
+      ),
+      const SizedBox(height: 18),
+      Divider(height: 1, color: Colors.black.withValues(alpha: 0.15)),
+      const SizedBox(height: 20),
+    ];
+  }
+
+  Widget _buildScroll(List<Widget> children) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCargando() {
+    return _buildScroll([
+      ..._buildTitular(titularEnviado),
+      const SizedBox(height: 20),
+      const Center(child: CircularProgressIndicator(color: kAppRed)),
+      const SizedBox(height: 16),
+      const Text(
+        "Esto podría tardar varios segundos",
+        textAlign: TextAlign.center,
+        style: TextStyle(color: kAppText),
+      ),
+    ]);
+  }
+
+  Widget _buildResultado() {
+    final porcentaje = _parsePorcentaje(score);
+    const textStyle = TextStyle(fontSize: 16, height: 1.55, color: kAppText);
+    const boldStyle = TextStyle(
+      fontSize: 16,
+      height: 1.45,
+      fontWeight: FontWeight.w700,
+      color: kAppText,
+    );
+
+    return _buildScroll([
+      ..._buildTitular(titularAnalizado),
+      Row(
+        children: [
+          Flexible(
+            child: Text(
+              "La noticia es $score real",
+              style: const TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.4,
+                color: kAppText,
               ),
-              clipBehavior: Clip.antiAlias,
-              child: SafeArea(
-                left: false,
-                right: false,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+          ),
+          if (porcentaje != null) ...[
+            const SizedBox(width: 16),
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: _colorPorPorcentaje(porcentaje),
+              ),
+            ),
+          ],
+        ],
+      ),
+      const SizedBox(height: 12),
+      Text(label, style: textStyle),
+      const SizedBox(height: 20),
+      const Text("Fuentes:", style: boldStyle),
+      const SizedBox(height: 12),
+      for (final fuente in fuentes) _buildFuente(fuente),
+      const SizedBox(height: 12),
+      const Text(
+        "El análisis fue realizado por una IA, revisar las fuentes",
+        style: boldStyle,
+      ),
+    ]);
+  }
+
+  Widget _buildFuente(Map<String, String> fuente) {
+    const linkColor = Color(0xFF2196F3);
+    final uri = fuente["uri"] ?? "";
+    final title = fuente["title"] ?? "";
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _abrirFuente(uri),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title.isNotEmpty ? title : uri,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      height: 1.4,
+                      color: kAppText,
+                      decoration: TextDecoration.underline,
+                      decorationColor: linkColor,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Icon(
+                  Icons.arrow_outward_rounded,
+                  size: 20,
+                  color: linkColor,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Error (si hay) y tarjeta inferior para escribir el titular.
+  Widget _buildEntrada() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 20),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (error.isNotEmpty) ...[
+              Text(
+                error,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: kAppRed,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 16, 10, 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildCampoTitular(),
+                  const SizedBox(height: 8),
+                  Row(
                     children: [
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () {
-                            Navigator.pushNamed(
-                              context,
-                              "/statistics",
-                              arguments: userId,
-                            );
-                          },
-                          child: const Text("Historial de consultas"),
-                        ),
-                      ),
-                      if (PAYMENTS_ENABLED) ...[
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: () {
-                              setState(() { showOptions = false; });
-                              Navigator.pushNamed(
-                                context,
-                                "/buy-credits",
-                                arguments: userId,
-                              );
-                            },
-                            child: const Text("Más créditos"),
+                      ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: controller,
+                        builder: (context, value, _) => Text(
+                          "${value.text.characters.length}/280",
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: kAppTextMuted,
                           ),
-                        ),
-                      ],
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () {
-                            Navigator.pushNamed(context, "/info");
-                          },
-                          child: const Text("¿Cómo usar?"),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () async {
-                            await clearSession();
-                            Navigator.pushNamedAndRemoveUntil(
-                              context,
-                              "/login",
-                              (route) => false,
-                            );
-                          },
-                          child: const Text("Cerrar sesión"),
                         ),
                       ),
                       const Spacer(),
-                      const Divider(),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          const Icon(Icons.person, size: 18, color: Color(0xFF6C6C66)),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              username.isNotEmpty ? username : "...",
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          minimumSize: const Size(0, 44),
+                          padding: const EdgeInsets.only(left: 20, right: 16),
+                          elevation: 0,
+                          shape: const StadiumBorder(),
+                          disabledBackgroundColor: kAppRed.withValues(
+                            alpha: 0.45,
                           ),
-                        ],
+                          disabledForegroundColor: Colors.white,
+                        ),
+                        onPressed: loading ? null : enviarTitular,
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text("Analizar"),
+                            SizedBox(width: 8),
+                            Icon(Icons.arrow_upward_rounded, size: 20),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          const Icon(Icons.monetization_on_outlined, size: 18, color: Color(0xFF6C6C66)),
-                          const SizedBox(width: 8),
-                          Text(
-                            "$creditos créditos",
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: Color(0xFF6C6C66),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
                     ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCampoTitular() {
+    return Focus(
+      onKeyEvent: (node, event) {
+        if (kIsWeb &&
+            event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.enter) {
+          final shiftPressed = HardwareKeyboard.instance.isShiftPressed;
+          if (!shiftPressed) {
+            if (!loading) enviarTitular();
+            return KeyEventResult.handled;
+          }
+        }
+        return KeyEventResult.ignored;
+      },
+      child: TextField(
+        controller: controller,
+        autofocus: kIsWeb,
+        minLines: 2,
+        maxLines: 6,
+        maxLength: 280,
+        keyboardType: TextInputType.multiline,
+        style: const TextStyle(fontSize: 17, height: 1.3, color: kAppText),
+        decoration: const InputDecoration(
+          hintText: "Titular de la noticia",
+          hintStyle: TextStyle(color: kAppTextMuted),
+          counterText: "", // El contador va junto al botón.
+          filled: false,
+          isDense: true,
+          contentPadding: EdgeInsets.only(right: 10),
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMenu() {
+    return AnimatedPositioned(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
+      top: 0,
+      bottom: 0,
+      right: showOptions ? 0 : -320,
+      width: 292,
+      child: Material(
+        elevation: 10,
+        color: Colors.white,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.only(topLeft: Radius.circular(28)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SafeArea(
+          left: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: CircleIconButton(
+                    icon: Icons.close_rounded,
+                    tooltip: "Ocultar opciones",
+                    backgroundColor: kAppBackground,
+                    onPressed: _cerrarMenu,
                   ),
                 ),
               ),
+              _MenuItem(
+                icon: Icons.history_rounded,
+                label: "Historial de consultas",
+                onSelected: () {
+                  _cerrarMenu();
+                  Navigator.pushNamed(
+                    context,
+                    "/statistics",
+                    arguments: userId,
+                  );
+                },
+              ),
+              if (PAYMENTS_ENABLED)
+                _MenuItem(
+                  icon: Icons.monetization_on_outlined,
+                  label: "Más créditos",
+                  onSelected: () {
+                    _cerrarMenu();
+                    Navigator.pushNamed(
+                      context,
+                      "/buy-credits",
+                      arguments: userId,
+                    );
+                  },
+                ),
+              _MenuItem(
+                icon: Icons.help_outline_rounded,
+                label: "¿Cómo usar?",
+                onSelected: () {
+                  _cerrarMenu();
+                  Navigator.pushNamed(context, "/info");
+                },
+              ),
+              _MenuItem(
+                icon: Icons.logout_rounded,
+                label: "Cerrar sesión",
+                onSelected: () async {
+                  await clearSession();
+                  if (!mounted) return;
+                  Navigator.pushNamedAndRemoveUntil(
+                    context,
+                    "/login",
+                    (route) => false,
+                  );
+                },
+              ),
+              const Spacer(),
+              const Divider(height: 1, indent: 12, endIndent: 12),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 18, 24, 22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      username.isNotEmpty ? username : "...",
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: kAppText,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      "$creditos créditos",
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: kAppTextMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opción del menú. Al tocarla se pinta de rojo un instante y luego
+/// ejecuta la acción.
+class _MenuItem extends StatefulWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onSelected;
+
+  const _MenuItem({
+    required this.icon,
+    required this.label,
+    required this.onSelected,
+  });
+
+  @override
+  State<_MenuItem> createState() => _MenuItemState();
+}
+
+class _MenuItemState extends State<_MenuItem> {
+  bool _presionado = false;
+  bool _ejecutando = false;
+
+  Future<void> _onTap() async {
+    if (_ejecutando) return;
+    _ejecutando = true;
+    setState(() {
+      _presionado = true;
+    });
+    // Deja ver el color antes de cambiar de página.
+    await Future<void>.delayed(const Duration(milliseconds: 180));
+    if (!mounted) return;
+    widget.onSelected();
+    // Vuelve a su color cuando el menú ya se cerró.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (!mounted) return;
+    setState(() {
+      _presionado = false;
+      _ejecutando = false;
+    });
+  }
+
+  void _setPresionado(bool valor) {
+    if (_ejecutando) return;
+    setState(() {
+      _presionado = valor;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          onTap: _onTap,
+          onTapDown: (_) => _setPresionado(true),
+          onTapCancel: () => _setPresionado(false),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 100),
+            height: 52,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: _presionado ? kAppRed : kAppRed.withValues(alpha: 0),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  widget.icon,
+                  size: 22,
+                  color: _presionado ? Colors.white : kAppRed,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    widget.label,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: _presionado ? Colors.white : kAppText,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

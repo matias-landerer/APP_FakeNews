@@ -1,3 +1,4 @@
+import 'app_widgets.dart';
 import 'package:flutter/material.dart';
 
 class InfoPage extends StatelessWidget {
@@ -9,28 +10,16 @@ class InfoPage extends StatelessWidget {
     const textColor = Color(0xFF1D1D1B);
 
     return Scaffold(
-      appBar: AppBar(),
+      appBar: appBackBar(context),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 520),
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.86),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.white),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: const Column(
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 4),
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Icon(
@@ -53,7 +42,7 @@ class InfoPage extends StatelessWidget {
                       "Bienvenido/a a Fake News Detector!!\n"
                       "Como el nombre lo indica, se trata de un detector de noticias falsas.",
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 16, color: Color(0xFF6C6C66)),
+                      style: TextStyle(fontSize: 16, color: textColor),
                     ),
                     SizedBox(height: 24),
                     _InfoSection(
