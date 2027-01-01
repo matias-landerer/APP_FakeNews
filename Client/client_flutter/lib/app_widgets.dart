@@ -1,3 +1,4 @@
+import 'app_logo.dart';
 import 'package:flutter/material.dart';
 
 const Color kAppRed = Color(0xFFEF342A);
@@ -69,15 +70,16 @@ PreferredSizeWidget appBackBar(BuildContext context, {String? title}) {
   );
 }
 
-/// Encabezado centrado: ícono rojo, título y subtítulo opcional.
+/// Encabezado centrado: logo de la app (o [icon], si se indica), título y
+/// subtítulo opcional.
 class AppHeader extends StatelessWidget {
-  final IconData icon;
+  final IconData? icon;
   final String title;
   final String? subtitle;
 
   const AppHeader({
     super.key,
-    required this.icon,
+    this.icon,
     required this.title,
     this.subtitle,
   });
@@ -87,7 +89,10 @@ class AppHeader extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 60, color: kAppRed),
+        if (icon != null)
+          Icon(icon, size: 60, color: kAppRed)
+        else
+          const AppLogo(),
         const SizedBox(height: 14),
         Text(
           title,

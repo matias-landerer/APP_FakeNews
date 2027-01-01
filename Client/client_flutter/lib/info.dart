@@ -1,3 +1,4 @@
+import 'app_logo.dart';
 import 'app_widgets.dart';
 import 'package:flutter/material.dart';
 
@@ -22,11 +23,7 @@ class InfoPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(
-                      Icons.shield_rounded,
-                      size: 34,
-                      color: secondary,
-                    ),
+                    Center(child: AppLogo(width: 72)),
                     SizedBox(height: 8),
                     Text(
                       "Fake News Detector",
