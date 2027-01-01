@@ -2,7 +2,8 @@ import 'app_logo.dart';
 import 'app_widgets.dart';
 import 'package:flutter/material.dart';
 
-/// Explica cómo instalar la app (PWA) desde el navegador del teléfono.
+/// Explica cómo agregar la app (PWA) al inicio del teléfono, como
+/// un atajo al sitio web.
 class InstallPage extends StatelessWidget {
   const InstallPage({super.key});
 
@@ -24,7 +25,7 @@ class InstallPage extends StatelessWidget {
                     Center(child: AppLogo(width: 72)),
                     SizedBox(height: 8),
                     Text(
-                      "¿Cómo descargar?",
+                      "Crea un atajo en tu teléfono",
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 28,
@@ -34,16 +35,16 @@ class InstallPage extends StatelessWidget {
                     ),
                     SizedBox(height: 8),
                     Text(
-                      "Instala la app en tu teléfono desde el navegador. Es gratis y no necesitas una tienda de aplicaciones.",
+                      "Agrega Fake News Detector a tu pantalla de inicio y ábrelo con un toque, sin escribir la dirección cada vez.",
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 16, color: kAppText),
                     ),
                     SizedBox(height: 24),
                     InfoSection(
                       icon: Icons.open_in_browser_rounded,
-                      title: "Antes de empezar",
+                      title: "¿Vienes de una red social?",
                       paragraphs: [
-                        "Si llegaste desde Instagram, TikTok u otra red social, abre fake-news-detector.com directamente en Chrome o Safari. Dentro de esas apps normalmente no se puede instalar.",
+                        "Si abriste esta página desde Instagram, TikTok u otra app, entra a fake-news-detector.com directamente en Chrome o Safari. Desde esas apps normalmente no se puede crear el atajo.",
                       ],
                     ),
                     SizedBox(height: 20),
@@ -55,7 +56,7 @@ class InstallPage extends StatelessWidget {
                         "Abre fake-news-detector.com en Chrome.",
                         "Toca los tres puntos de arriba a la derecha.",
                         "Elige \"Agregar a la pantalla principal\" o \"Instalar app\".",
-                        "Confirma tocando \"Instalar\".",
+                        "Confirma tocando \"Instalar\" o \"Agregar\". Chrome puede llamarlo instalar, pero es este mismo sitio web con su propio ícono.",
                       ],
                     ),
                     SizedBox(height: 20),
@@ -76,8 +77,8 @@ class InstallPage extends StatelessWidget {
                       icon: Icons.check_circle_outline_rounded,
                       title: "¡Listo!",
                       paragraphs: [
-                        "El ícono quedará junto a tus otras apps y se abrirá en su propia ventana, sin la barra del navegador.",
-                        "Puede que tengas que iniciar sesión de nuevo la primera vez. Necesitas internet para usarla.",
+                        "El atajo quedará junto a tus otras apps y abrirá este mismo sitio web a pantalla completa, sin la barra del navegador.",
+                        "Puede que tengas que iniciar sesión de nuevo la primera vez. Si ya no lo quieres, puedes eliminarlo como cualquier otra app.",
                       ],
                     ),
                     SizedBox(height: 20),
