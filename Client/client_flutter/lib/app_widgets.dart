@@ -37,15 +37,26 @@ class CircleIconButton extends StatelessWidget {
   }
 }
 
-/// Barra superior sin título, con el botón circular para volver.
+/// Barra superior con título opcional y el botón circular para volver.
 /// Si no hay una página anterior, no muestra el botón.
-PreferredSizeWidget appBackBar(BuildContext context) {
+PreferredSizeWidget appBackBar(BuildContext context, {String? title}) {
   final canPop = Navigator.of(context).canPop();
   return AppBar(
     automaticallyImplyLeading: false,
     scrolledUnderElevation: 0,
     toolbarHeight: 72,
     leadingWidth: 72,
+    titleSpacing: canPop ? 4 : 20,
+    title: title != null
+        ? Text(
+            title,
+            style: const TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w700,
+              color: kAppText,
+            ),
+          )
+        : null,
     leading: canPop
         ? Center(
             child: CircleIconButton(
