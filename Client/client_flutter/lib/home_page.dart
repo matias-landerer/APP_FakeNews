@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'analysis_widgets.dart';
 import 'app_widgets.dart';
 import 'parametros.dart';
 import 'session.dart';
@@ -9,28 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
-
-const Color _colorFalso = Color(0xFFFF0000); // 0%
-const Color _colorDudoso = Color(0xFFFFD400); // 50%
-const Color _colorReal = Color(0xFF3FFF00); // 100%
-
-/// Extrae el porcentaje de un score como "90%", "87,5 %" o "90".
-/// Retorna null si el texto no contiene un porcentaje reconocible.
-double? _parsePorcentaje(String score) {
-  final match = RegExp(r'(\d+(?:[.,]\d+)?)\s*%').firstMatch(score);
-  final numero = (match?.group(1) ?? score.trim()).replaceAll(',', '.');
-  final valor = double.tryParse(numero);
-  if (valor == null || !valor.isFinite) return null;
-  return valor.clamp(0.0, 100.0).toDouble();
-}
-
-/// Interpola linealmente rojo (0%) -> amarillo (50%) -> verde (100%).
-Color _colorPorPorcentaje(double porcentaje) {
-  if (porcentaje <= 50) {
-    return Color.lerp(_colorFalso, _colorDudoso, porcentaje / 50)!;
-  }
-  return Color.lerp(_colorDudoso, _colorReal, (porcentaje - 50) / 50)!;
-}
 
 class HomePage extends StatefulWidget {
   final String? initialUserId;
@@ -300,104 +279,37 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  /// Titular consultado, separado del resto por una línea.
-  List<Widget> _buildTitular(String titular) {
-    return [
-      Text(
-        titular,
-        style: const TextStyle(
-          fontSize: 18,
-          height: 1.45,
-          fontWeight: FontWeight.w600,
-          color: kAppText,
-        ),
-      ),
-      const SizedBox(height: 18),
-      Divider(height: 1, color: Colors.black.withValues(alpha: 0.15)),
-      const SizedBox(height: 20),
-    ];
-  }
-
-  Widget _buildScroll(List<Widget> children) {
-    return Align(
-      alignment: Alignment.topCenter,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildCargando() {
-    return _buildScroll([
-      ..._buildTitular(titularEnviado),
-      const SizedBox(height: 20),
-      const Center(child: CircularProgressIndicator(color: kAppRed)),
-      const SizedBox(height: 16),
-      const Text(
-        "Esto podría tardar varios segundos",
-        textAlign: TextAlign.center,
-        style: TextStyle(color: kAppText),
-      ),
-    ]);
+    return AnalysisScroll(
+      children: [
+        AnalysisTitular(titular: titularEnviado),
+        const SizedBox(height: 20),
+        const Center(child: CircularProgressIndicator(color: kAppRed)),
+        const SizedBox(height: 16),
+        const Text(
+          "Esto podría tardar varios segundos",
+          textAlign: TextAlign.center,
+          style: TextStyle(color: kAppText),
+        ),
+      ],
+    );
   }
 
   Widget _buildResultado() {
-    final porcentaje = _parsePorcentaje(score);
-    const textStyle = TextStyle(fontSize: 16, height: 1.55, color: kAppText);
-    const boldStyle = TextStyle(
-      fontSize: 16,
-      height: 1.45,
-      fontWeight: FontWeight.w700,
-      color: kAppText,
+    return AnalysisScroll(
+      children: [
+        AnalysisTitular(titular: titularAnalizado),
+        AnalysisVerdict(score: score, label: label),
+        const Text("Fuentes:", style: kAnalysisBoldStyle),
+        const SizedBox(height: 12),
+        for (final fuente in fuentes) _buildFuente(fuente),
+        const SizedBox(height: 12),
+        const Text(
+          "El análisis fue realizado por una IA, revisar las fuentes",
+          style: kAnalysisBoldStyle,
+        ),
+      ],
     );
-
-    return _buildScroll([
-      ..._buildTitular(titularAnalizado),
-      Row(
-        children: [
-          Flexible(
-            child: Text(
-              "La noticia es $score real",
-              style: const TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.4,
-                color: kAppText,
-              ),
-            ),
-          ),
-          if (porcentaje != null) ...[
-            const SizedBox(width: 16),
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: _colorPorPorcentaje(porcentaje),
-              ),
-            ),
-          ],
-        ],
-      ),
-      const SizedBox(height: 12),
-      Text(label, style: textStyle),
-      const SizedBox(height: 20),
-      const Text("Fuentes:", style: boldStyle),
-      const SizedBox(height: 12),
-      for (final fuente in fuentes) _buildFuente(fuente),
-      const SizedBox(height: 12),
-      const Text(
-        "El análisis fue realizado por una IA, revisar las fuentes",
-        style: boldStyle,
-      ),
-    ]);
   }
 
   Widget _buildFuente(Map<String, String> fuente) {
