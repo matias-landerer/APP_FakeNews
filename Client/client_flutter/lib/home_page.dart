@@ -542,8 +542,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 },
               ),
               _MenuItem(
-                icon: Icons.download_rounded,
-                label: "¿Cómo descargar?",
+                icon: Icons.add_to_home_screen_rounded,
+                label: "Crear atajo",
                 onSelected: () {
                   _cerrarMenu();
                   Navigator.pushNamed(context, "/install");
