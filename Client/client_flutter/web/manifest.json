@@ -1,7 +1,10 @@
 {
     "name": "Fake News Detector",
     "short_name": "FakeNews",
-    "start_url": ".",
+    "id": "/",
+    "start_url": "/",
+    "scope": "/",
+    "lang": "es",
     "display": "standalone",
     "background_color": "#e4e4d8",
     "theme_color": "#EF342A",
