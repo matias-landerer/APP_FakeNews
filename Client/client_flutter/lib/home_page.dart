@@ -271,7 +271,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(20, 0, 20, 40),
         child: AppHeader(
-          icon: Icons.shield_rounded,
           title: "Fake News Detector",
           subtitle: "Ingresa el titular para estimar si es real o falso.",
         ),

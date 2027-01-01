@@ -259,10 +259,7 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const AppHeader(
-                    icon: Icons.shield_rounded,
-                    title: "Iniciar sesión",
-                  ),
+                  const AppHeader(title: "Iniciar sesión"),
                   const SizedBox(height: 32),
                   AppFormField(
                     controller: userController,

@@ -1,3 +1,4 @@
+import 'app_logo.dart';
 import 'package:flutter/material.dart';
 
 class WelcomePage extends StatelessWidget {
@@ -20,11 +21,7 @@ class WelcomePage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(
-                      Icons.shield_rounded,
-                      size: 34,
-                      color: secondary,
-                    ),
+                    const Center(child: AppLogo(width: 72)),
                     const SizedBox(height: 8),
                     const Text(
                       "Fake News Detector",
