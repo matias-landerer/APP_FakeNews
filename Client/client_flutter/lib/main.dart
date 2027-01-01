@@ -7,6 +7,7 @@ import 'home_page.dart';
 import 'register_page.dart';
 import 'show_data.dart';
 import 'info.dart';
+import 'install_page.dart';
 import 'session.dart';
 import 'buy_credits_page.dart';
 import 'welcome_page.dart';
@@ -115,6 +116,7 @@ class MyApp extends StatelessWidget {
               builder: (userId) => ShowDataPage(initialUserId: userId),
             ),
         "/info": (context) => const InfoPage(),
+        "/install": (context) => const InstallPage(),
         if (PAYMENTS_ENABLED)
           "/buy-credits": (context) => AuthGuard(
                 builder: (userId) => BuyCreditsPage(initialUserId: userId),

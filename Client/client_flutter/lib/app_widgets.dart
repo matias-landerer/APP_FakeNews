@@ -207,3 +207,70 @@ class AppPillButton extends StatelessWidget {
     );
   }
 }
+
+/// Sección con ícono rojo, título y párrafos, con viñetas o numerados si se
+/// indica.
+class InfoSection extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final List<String> paragraphs;
+  final bool bulleted;
+  final bool numbered;
+
+  const InfoSection({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.paragraphs,
+    this.bulleted = false,
+    this.numbered = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const bodyStyle = TextStyle(
+      fontSize: 15,
+      height: 1.4,
+      color: Color(0xFF1D1D1B),
+    );
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 26, color: const Color(0xFFEF342A)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1D1D1B),
+                ),
+              ),
+              for (final (index, paragraph) in paragraphs.indexed)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: bulleted || numbered
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              numbered ? "${index + 1}.  " : "•  ",
+                              style: bodyStyle,
+                            ),
+                            Expanded(child: Text(paragraph, style: bodyStyle)),
+                          ],
+                        )
+                      : Text(paragraph, style: bodyStyle),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -42,7 +42,7 @@ class InfoPage extends StatelessWidget {
                       style: TextStyle(fontSize: 16, color: textColor),
                     ),
                     SizedBox(height: 24),
-                    _InfoSection(
+                    InfoSection(
                       icon: Icons.search_rounded,
                       title: "¿CÓMO FUNCIONA?",
                       paragraphs: [
@@ -51,7 +51,7 @@ class InfoPage extends StatelessWidget {
                       ],
                     ),
                     SizedBox(height: 20),
-                    _InfoSection(
+                    InfoSection(
                       icon: Icons.info_outline_rounded,
                       title: "CONSIDERACIONES IMPORTANTES:",
                       bulleted: true,
@@ -69,7 +69,7 @@ class InfoPage extends StatelessWidget {
                       ],
                     ),
                     SizedBox(height: 20),
-                    _InfoSection(
+                    InfoSection(
                       icon: Icons.monetization_on_outlined,
                       title: "SISTEMA DE CRÉDITOS:",
                       paragraphs: [
@@ -82,7 +82,7 @@ class InfoPage extends StatelessWidget {
                       ],
                     ),
                     SizedBox(height: 20),
-                    _InfoSection(
+                    InfoSection(
                       icon: Icons.mail_outline_rounded,
                       title: "IMPORTANTE",
                       paragraphs: [
@@ -107,65 +107,6 @@ class InfoPage extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _InfoSection extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final List<String> paragraphs;
-  final bool bulleted;
-
-  const _InfoSection({
-    required this.icon,
-    required this.title,
-    required this.paragraphs,
-    this.bulleted = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    const bodyStyle = TextStyle(
-      fontSize: 15,
-      height: 1.4,
-      color: Color(0xFF1D1D1B),
-    );
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 26, color: const Color(0xFFEF342A)),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF1D1D1B),
-                ),
-              ),
-              for (final paragraph in paragraphs)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: bulleted
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text("•  ", style: bodyStyle),
-                            Expanded(child: Text(paragraph, style: bodyStyle)),
-                          ],
-                        )
-                      : Text(paragraph, style: bodyStyle),
-                ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

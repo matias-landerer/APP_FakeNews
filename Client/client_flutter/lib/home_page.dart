@@ -542,6 +542,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 },
               ),
               _MenuItem(
+                icon: Icons.download_rounded,
+                label: "¿Cómo descargar?",
+                onSelected: () {
+                  _cerrarMenu();
+                  Navigator.pushNamed(context, "/install");
+                },
+              ),
+              _MenuItem(
                 icon: Icons.logout_rounded,
                 label: "Cerrar sesión",
                 onSelected: () async {
